@@ -1,6 +1,22 @@
-version: '3.8'
-
 services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./docker/postgres:/docker-entrypoint-initdb.d
+    command: postgres -c 'max_connections=1000'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   redis:
     image: redis:alpine
     ports:
@@ -12,11 +28,20 @@ services:
     build:
       context: .
       dockerfile: auth_service/Dockerfile
-    command: uvicorn auth_service.auth_main:app --host 0.0.0.0 --port 8001
+    command: uvicorn auth_service.auth_main:app --host 127.0.0.1 --port 8001
     ports:
       - "8001:8001"
+    environment:
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=auth_db
     depends_on:
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -24,12 +49,22 @@ services:
     build:
       context: .
       dockerfile: employee_service/Dockerfile
-    command: uvicorn employee_service.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn employee_service.main:app --host 127.0.0.1 --port 8000
     ports:
       - "8000:8000"
+    environment:
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=employee_db
     depends_on:
-      - redis
-      - auth_service
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      auth_service:
+        condition: service_started
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -37,7 +72,7 @@ services:
     build:
       context: .
       dockerfile: notification_service/Dockerfile
-    command: uvicorn notification_service.main:app --host 0.0.0.0 --port 8002
+    command: uvicorn notification_service.main:app --host 127.0.0.1 --port 8002
     ports:
       - "8002:8002"
     depends_on:
@@ -54,3 +89,6 @@ services:
     environment:
       - COLLECTOR_OTLP_ENABLED=true
       - LOG_LEVEL=debug
+
+volumes:
+  postgres_data:

@@ -2,6 +2,10 @@
 fastapi==0.115.2
 uvicorn[standard]==0.32.0
 
+# Database and ORM
+SQLAlchemy==2.0.36
+asyncpg==0.29.0
+
 # Security and JWT
 python-jose==3.3.0
 passlib[bcrypt]==1.7.4  
@@ -18,6 +22,13 @@ pydantic==2.9.2
 pydantic-settings==2.6.0
 email-validator
 pydantic[email]
+
+# OpenTelemetry
+opentelemetry-api
+opentelemetry-sdk
+opentelemetry-instrumentation-fastapi
+opentelemetry-instrumentation-sqlalchemy
+opentelemetry-exporter-otlp
 opentelemetry-api 
 opentelemetry-sdk 
 opentelemetry-instrumentation-fastapi 
